@@ -1,0 +1,14 @@
+# Netlify configuration for VidSnap frontend static site
+[build]
+  publish = "public"
+
+# Automatically redirect all paths to load index.html? No, this is a static SPA
+# Actually, no redirect needed since it's a single-page static site
+
+# Headers for security
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

@@ -1,0 +1,19 @@
+# Render Blueprint configuration for VidSnap backend
+services:
+  - type: web
+    name: vidsnap-backend
+    env: docker
+    region: singapore
+    plan: starter
+    healthCheckPath: /
+    envVars:
+      - key: PORT
+        value: 3001
+      - key: YT_DLP_PATH
+        value: yt-dlp
+      - key: FFMPEG_PATH
+        value: ffmpeg
+    disk:
+      name: temp
+      mountPath: /app/temp
+      sizeGB: 10
