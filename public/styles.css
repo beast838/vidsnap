@@ -119,10 +119,10 @@ body {
     transform: translateX(-50%);
     z-index: 999;
     padding: 16px 20px;
-    background: rgba(10, 10, 26, 0.85);
+    background: rgba(10, 10, 26, 0.5);
     backdrop-filter: blur(20px);
     border-bottom: 1px solid var(--glass-border);
-    animation: fadeInDown 0.6s ease-out;
+    border-radius: 0 0 20px 20px;
 }
 
 .nav-container {
@@ -232,7 +232,6 @@ body {
 .header {
     text-align: center;
     margin-bottom: 48px;
-    animation: fadeInDown 0.8s ease-out;
 }
 
 @keyframes fadeInDown {
@@ -286,6 +285,67 @@ body {
 .input-section {
     margin-bottom: 24px;
     animation: fadeInUp 0.8s ease-out 0.2s both;
+}
+
+/* Download Mode Selector */
+.download-mode-selector {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: var(--radius-sm);
+}
+
+.mode-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: transparent;
+    color: var(--text-secondary);
+    border: none;
+    border-radius: var(--radius-xs);
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.mode-btn:hover {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.mode-btn.active {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: white;
+    box-shadow: 0 2px 10px rgba(108, 92, 231, 0.3);
+}
+
+.mode-btn.active i {
+    color: white;
+}
+
+.mode-btn i {
+    font-size: 16px;
+    transition: color 0.3s ease;
+}
+
+.mode-btn[data-mode="post"].active {
+    background: linear-gradient(135deg, #E4405F, #833AB4);
+    box-shadow: 0 2px 10px rgba(228, 64, 95, 0.3);
+}
+
+.mode-btn[data-mode="post"] i {
+    color: #E4405F;
+}
+
+.mode-btn[data-mode="video"] i {
+    color: var(--primary-light);
 }
 
 @keyframes fadeInUp {
@@ -723,6 +783,132 @@ body {
 }
 
 /* ============================
+   INSTAGRAM GALLERY
+   ============================ */
+.instagram-gallery-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, rgba(228, 64, 95, 0.15), rgba(131, 58, 180, 0.15));
+    border: 1px solid rgba(228, 64, 95, 0.2);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-weight: 500;
+    font-size: 14px;
+}
+
+.instagram-gallery-header i {
+    font-size: 22px;
+    color: #E4405F;
+}
+
+.instagram-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.instagram-image-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.instagram-image-card:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(228, 64, 95, 0.3);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(228, 64, 95, 0.15);
+}
+
+.instagram-image-preview {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: #0a0a1e;
+}
+
+.instagram-image-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+}
+
+.instagram-image-card:hover .instagram-image-preview img {
+    transform: scale(1.08);
+}
+
+.instagram-image-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    backdrop-filter: blur(2px);
+}
+
+.instagram-image-card:hover .instagram-image-overlay {
+    opacity: 1;
+}
+
+.instagram-image-overlay i {
+    font-size: 32px;
+    color: white;
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.4));
+}
+
+.instagram-image-overlay span {
+    font-size: 14px;
+    font-weight: 600;
+    color: white;
+}
+
+.instagram-image-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+}
+
+.instagram-image-info .image-index {
+    font-weight: 700;
+    color: var(--primary-light);
+    font-size: 13px;
+}
+
+.instagram-image-info .image-dimensions {
+    flex: 1;
+    color: var(--text-muted);
+}
+
+.instagram-image-info .image-filesize {
+    padding: 2px 6px;
+    background: rgba(108, 92, 231, 0.15);
+    color: var(--primary-light);
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+/* ============================
    SECTION CARD (About, FAQ, Legal, Contact)
    ============================ */
 .section-card {
@@ -806,6 +992,81 @@ body {
     font-size: 13px;
     color: var(--text-secondary);
     line-height: 1.5;
+}
+
+/* ============================
+   INSTRUCTIONS SECTION
+   ============================ */
+.instructions-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.instruction-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: var(--radius-sm);
+    padding: 20px;
+    transition: all 0.3s ease;
+}
+
+.instruction-step:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(108, 92, 231, 0.2);
+    transform: translateX(4px);
+}
+
+.step-number {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    font-weight: 700;
+    color: white;
+}
+
+.step-content h4 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: var(--text-primary);
+}
+
+.step-content p {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+/* ============================
+   ABOUT PAGE CONTENT
+   ============================ */
+.about-content h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--primary-light);
+    margin-bottom: 8px;
+    margin-top: 24px;
+}
+
+.about-content h3:first-of-type {
+    margin-top: 0;
+}
+
+.about-content p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    margin-bottom: 16px;
 }
 
 /* ============================
@@ -967,6 +1228,38 @@ body {
 .legal-badge i {
     font-size: 18px;
     color: var(--primary-light);
+}
+
+/* Legal List (bullet points) */
+.legal-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.legal-list li {
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    padding-left: 20px;
+    position: relative;
+}
+
+.legal-list li::before {
+    content: '›';
+    position: absolute;
+    left: 0;
+    color: var(--primary-light);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.6;
+}
+
+.legal-list li strong {
+    color: var(--text-primary);
 }
 
 /* ============================
@@ -1385,6 +1678,39 @@ body {
 .new-download-btn:hover {
     background: rgba(255, 255, 255, 0.1);
     color: var(--text-primary);
+}
+
+/* ============================
+   BROWSER AUTH NOTICE
+   ============================ */
+.browser-auth-notice {
+    margin-top: 12px;
+    padding: 10px 14px;
+    background: rgba(108, 92, 231, 0.08);
+    border: 1px solid rgba(108, 92, 231, 0.15);
+    border-radius: var(--radius-xs);
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.browser-auth-notice i {
+    font-size: 16px;
+    color: var(--primary-light);
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.browser-auth-notice code {
+    background: rgba(0, 0, 0, 0.3);
+    padding: 1px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+    color: var(--accent);
+    font-family: 'Courier New', monospace;
 }
 
 /* Empty State */

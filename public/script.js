@@ -33,7 +33,37 @@ videoUrlInput.addEventListener('keypress', (e) => {
 // API Base URL - configure this for deployment
 const API_BASE = window.API_BASE_URL || '';
 
-// Fetch available formats
+// Current download mode: 'video' or 'post'
+let currentDownloadMode = 'video';
+
+// Detect if URL is an Instagram post (photo or carousel)
+function isInstagramUrl(url) {
+    return /(?:www\.)?instagram\.com\/(p|reel|tv)\//i.test(url);
+}
+
+// Switch between Video and Post download modes
+function switchDownloadMode(mode) {
+    currentDownloadMode = mode;
+    
+    // Update button active states
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === mode);
+    });
+    
+    // Update placeholder text
+    const input = document.getElementById('videoUrl');
+    if (mode === 'video') {
+        input.placeholder = 'Paste your video URL here...';
+    } else {
+        input.placeholder = 'Paste your post URL (e.g. Instagram)...';
+    }
+    
+    // Clear previous results when switching mode
+    clearError();
+    document.getElementById('results').classList.add('hidden');
+}
+
+// Fetch available formats (or Instagram images)
 async function fetchFormats() {
     const url = videoUrlInput.value.trim();
     if (!url) {
@@ -49,20 +79,35 @@ async function fetchFormats() {
     results.classList.add('hidden');
 
     try {
-        const response = await fetch(`${API_BASE}/api/formats`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url })
-        });
+        let data;
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.error || 'Failed to fetch video information');
+        if (currentDownloadMode === 'post') {
+            // Post mode → fetch high-quality images from Instagram
+            const response = await fetch(`${API_BASE}/api/instagram-info`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url })
+            });
+            data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to fetch Instagram post');
+            }
+            currentData = data;
+            displayInstagramResults(data);
+        } else {
+            // Video mode → fetch video formats (works for all platforms including Instagram reels)
+            const response = await fetch(`${API_BASE}/api/formats`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ url })
+            });
+            data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || 'Failed to fetch video information');
+            }
+            currentData = data;
+            displayResults(data);
         }
-
-        currentData = data;
-        displayResults(data);
     } catch (err) {
         showError(err.message);
     } finally {
@@ -72,10 +117,197 @@ async function fetchFormats() {
     }
 }
 
+// Display Instagram post results (image gallery)
+function displayInstagramResults(data) {
+    // Set post info - use thumbnail proxy for Instagram CDN URLs
+    thumbnail.src = `/api/thumbnail?url=${encodeURIComponent(data.thumbnail)}`;
+    thumbnail.onerror = () => {
+        thumbnail.src = 'data:image/svg+xml,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><rect fill="#1a1a2e" width="200" height="200"/><text fill="#E4405F" font-size="40" x="100" y="65" text-anchor="middle" font-family="Arial">📷</text></svg>'
+        );
+    };
+    
+    duration.textContent = `${data.imageCount} image${data.imageCount > 1 ? 's' : ''}`;
+    videoTitle.textContent = data.title.length > 60 ? data.title.substring(0, 60) + '...' : data.title;
+    uploader.textContent = data.uploader;
+    views.textContent = 'Instagram Post';
+
+    // Render image gallery
+    renderInstagramGallery(data.images);
+
+    // Show results with animation
+    results.classList.remove('hidden');
+    results.querySelectorAll('.animate-slide-up').forEach(el => {
+        el.style.animation = 'none';
+        el.offsetHeight;
+        el.style.animation = '';
+    });
+
+    // Scroll to results after a short delay to ensure DOM is ready
+    setTimeout(() => {
+        results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+}
+
+// Render Instagram image gallery
+function renderInstagramGallery(images) {
+    if (!images || images.length === 0) {
+        formatList.innerHTML = `
+            <div class="empty-state">
+                <i class="fas fa-image"></i>
+                <p>No images found in this post</p>
+            </div>
+        `;
+        return;
+    }
+
+    // Hide format tabs (not relevant for images)
+    document.querySelector('.format-tabs').classList.add('hidden');
+
+    formatList.innerHTML = `
+        <div class="instagram-gallery-header">
+            <i class="fab fa-instagram"></i>
+            <span>${images.length} image${images.length > 1 ? 's' : ''} available — click to download in best quality</span>
+        </div>
+        <div class="instagram-gallery">
+            ${images.map((img, index) => {
+                const dims = img.width && img.height ? `${img.width}×${img.height}` : 'High quality';
+                const filesize = img.filesize ? formatBytes(img.filesize) : '';
+                return `
+                    <div class="instagram-image-card" onclick="downloadInstagramImage('${img.id}', '${encodeURIComponent(img.url)}', '${encodeURIComponent(img.title || `Instagram Image ${index + 1}`)}', '${img.ext || 'jpg'}')">
+                        <div class="instagram-image-preview">
+                            <img src="/api/thumbnail?url=${encodeURIComponent(img.thumbnail || img.url)}" alt="${img.title || `Image ${index + 1}`}" loading="lazy" onerror="this.src='data:image/svg+xml,' + encodeURIComponent('<svg xmlns=\\'http://www.w3.org/2000/svg\\' width=\\'300\\' height=\\'300\\' viewBox=\\'0 0 300 300\\'><rect fill=\\'#1a1a2e\\' width=\\'300\\' height=\\'300\\'/><text fill=\\'#E4405F\\' font-size=\\'50\\' x=\\'150\\' y=\\'160\\' text-anchor=\\'middle\\' font-family=\\'Arial\\'>📷</text></svg>')">
+                            <div class="instagram-image-overlay">
+                                <i class="fas fa-download"></i>
+                                <span>Download</span>
+                            </div>
+                        </div>
+                        <div class="instagram-image-info">
+                            <span class="image-index">#${index + 1}</span>
+                            <span class="image-dimensions">${dims}</span>
+                            ${filesize ? `<span class="image-filesize">${filesize}</span>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('')}
+        </div>
+    `;
+}
+
+// Download a single Instagram image
+async function downloadInstagramImage(id, imageUrl, title, ext) {
+    const decodedUrl = decodeURIComponent(imageUrl);
+    const decodedTitle = decodeURIComponent(title);
+    const filename = `${decodedTitle.replace(/[<>:"/\\|?*]/g, '_').substring(0, 80)}.${ext || 'jpg'}`;
+
+    // Show download modal
+    downloadModal.classList.remove('hidden');
+    progressPercent.textContent = '0%';
+    downloadStatus.textContent = 'Downloading image...';
+    progressBar.style.width = '0%';
+    updateProgressCircle(0);
+
+    downloadController = new AbortController();
+    const cancelBtn = document.querySelector('.cancel-btn');
+    cancelBtn.onclick = () => {
+        if (downloadController) {
+            downloadController.abort();
+            closeDownloadModal();
+        }
+    };
+
+    try {
+        const response = await fetch(`${API_BASE}/api/instagram-download`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                url: videoUrlInput.value.trim(), 
+                imageUrl: decodedUrl, 
+                filename 
+            }),
+            signal: downloadController.signal
+        });
+
+        if (!response.ok) {
+            const contentType = response.headers.get('content-type');
+            if (contentType && contentType.includes('application/json')) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || errorData.details || 'Download failed');
+            }
+            throw new Error(`Download failed with status ${response.status}`);
+        }
+
+        // Get filename from headers
+        const contentDisposition = response.headers.get('Content-Disposition');
+        let finalFilename = filename;
+        if (contentDisposition) {
+            const match = contentDisposition.match(/filename\*?=UTF-8''(.+?)(?:;|$)/) || 
+                         contentDisposition.match(/filename="?(.+?)"?$/);
+            if (match) {
+                finalFilename = decodeURIComponent(match[1].replace(/"/g, '').trim());
+            }
+        }
+
+        const contentLength = response.headers.get('Content-Length');
+        const totalBytes = contentLength ? parseInt(contentLength) : 0;
+
+        downloadStatus.textContent = 'Downloading to your browser...';
+
+        const reader = response.body.getReader();
+        const chunks = [];
+        let receivedBytes = 0;
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            receivedBytes += value.length;
+
+            if (totalBytes > 0) {
+                const percent = Math.min(100, Math.round((receivedBytes / totalBytes) * 100));
+                updateProgressUI(percent, totalBytes, receivedBytes);
+            } else {
+                progressPercent.textContent = `${formatBytes(receivedBytes)}`;
+                progressBar.style.width = '50%';
+                downloadStatus.textContent = `Downloading... ${formatBytes(receivedBytes)}`;
+            }
+        }
+
+        downloadStatus.textContent = 'Saving file...';
+        progressPercent.textContent = '100%';
+        progressBar.style.width = '100%';
+        updateProgressCircle(100);
+
+        const blob = new Blob(chunks, { type: 'application/octet-stream' });
+        triggerDownload(blob, finalFilename);
+
+        setTimeout(() => {
+            downloadModal.classList.add('hidden');
+            showSuccess(finalFilename);
+        }, 500);
+
+    } catch (err) {
+        if (err.name === 'AbortError') return;
+        downloadStatus.textContent = `Error: ${err.message}`;
+        downloadStatus.style.color = '#ff4757';
+        setTimeout(() => {
+            closeDownloadModal();
+            downloadStatus.style.color = '';
+        }, 2000);
+    }
+}
+
 // Display results
 function displayResults(data) {
-    // Set video info
-    thumbnail.src = data.thumbnail;
+    // Set video info - use thumbnail proxy for CDN URLs
+    const thumbnailUrl = data.thumbnail || '';
+    if (thumbnailUrl) {
+        thumbnail.src = `/api/thumbnail?url=${encodeURIComponent(thumbnailUrl)}`;
+    } else {
+        thumbnail.src = 'data:image/svg+xml,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="112" viewBox="0 0 200 112"><rect fill="#1a1a2e" width="200" height="112"/><text fill="#6C5CE7" font-size="40" x="100" y="65" text-anchor="middle" font-family="Arial">🎬</text></svg>'
+        );
+    }
     thumbnail.onerror = () => {
         thumbnail.src = 'data:image/svg+xml,' + encodeURIComponent(
             '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="112" viewBox="0 0 200 112"><rect fill="#1a1a2e" width="200" height="112"/><text fill="#6C5CE7" font-size="40" x="100" y="65" text-anchor="middle" font-family="Arial">🎬</text></svg>'
@@ -85,7 +317,30 @@ function displayResults(data) {
     duration.textContent = formatDuration(data.duration);
     videoTitle.textContent = data.title;
     uploader.textContent = data.uploader;
-    views.textContent = formatNumber(data.viewCount);
+    
+    // Show views only if count > 0
+    const viewsSpan = document.querySelector('.views');
+    if (viewsSpan) {
+        viewsSpan.style.display = data.viewCount > 0 ? 'flex' : 'none';
+        const viewsValue = viewsSpan.querySelector('#views');
+        if (viewsValue) {
+            viewsValue.textContent = formatNumber(data.viewCount);
+        }
+    }
+    
+    // Update likes and comments if available
+    const likesContainer = document.getElementById('likesContainer');
+    const likesValue = document.getElementById('likesValue');
+    const commentsContainer = document.getElementById('commentsContainer');
+    const commentsValue = document.getElementById('commentsValue');
+    if (likesContainer && likesValue) {
+        likesValue.textContent = data.likeCount ? formatNumber(data.likeCount) : '0';
+        likesContainer.style.display = data.likeCount ? 'flex' : 'none';
+    }
+    if (commentsContainer && commentsValue) {
+        commentsValue.textContent = data.commentCount ? formatNumber(data.commentCount) : '0';
+        commentsContainer.style.display = data.commentCount ? 'flex' : 'none';
+    }
 
     // Render formats
     renderFormats('best');
@@ -98,8 +353,10 @@ function displayResults(data) {
         el.style.animation = '';
     });
 
-    // Scroll to results
-    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // Scroll to results after a short delay to ensure DOM is ready
+    setTimeout(() => {
+        results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
 }
 
 // Render format options
@@ -188,7 +445,20 @@ function switchTab(tab) {
     renderFormats(tab);
 }
 
+// Detect if running on mobile device
+function isMobileDevice() {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+        || (navigator.maxTouchPoints > 0 && window.innerWidth < 768);
+}
+
+// Detect if connection is insecure (HTTP)
+function isInsecureConnection() {
+    return window.location.protocol === 'http:' && window.location.hostname !== 'localhost'
+        && window.location.hostname !== '127.0.0.1';
+}
+
 // Start download - stream directly to browser, no server file storage
+// On mobile over HTTP, use native browser download via form POST to avoid blob security warnings
 async function startDownload(formatId, type, ext = '', hasAudio = false) {
     const url = videoUrlInput.value.trim();
     
@@ -199,7 +469,57 @@ async function startDownload(formatId, type, ext = '', hasAudio = false) {
     progressBar.style.width = '0%';
     updateProgressCircle(0);
 
-    // Create abort controller
+    // ─── Mobile/insecure workaround: POST to itself, server handles download ───
+    // Mobile browsers block blob/anchor programmatic downloads over HTTP.
+    // But when the server responds with Content-Disposition: attachment,
+    // the browser natively handles it as a download regardless of protocol.
+    // We submit the form to the current window (not a hidden iframe) so
+    // the browser sees Content-Disposition and handles the download natively.
+    // After the download starts, the user can press back to return.
+    if (isMobileDevice() || isInsecureConnection()) {
+        downloadStatus.textContent = 'Starting download...';
+        progressBar.style.width = '40%';
+        
+        // Create a form that POSTs to /api/download in the same window
+        // The server's Content-Disposition: attachment response tells the
+        // browser to download the file rather than navigate. On mobile,
+        // this shows a download notification or prompt without leaving the page.
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `${API_BASE}/api/download`;
+        form.style.display = 'none';
+        
+        // Add hidden inputs - values automatically URL-encoded by browser
+        const addField = (name, value) => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = name;
+            input.value = value;
+            form.appendChild(input);
+        };
+        
+        addField('url', url);
+        addField('formatId', formatId);
+        addField('type', type);
+        addField('ext', ext || '');
+        addField('hasAudio', hasAudio ? 'true' : 'false');
+        
+        document.body.appendChild(form);
+        form.submit();
+        
+        // Clean up form
+        setTimeout(() => {
+            if (form.parentNode) form.parentNode.removeChild(form);
+        }, 500);
+        
+        setTimeout(() => {
+            downloadModal.classList.add('hidden');
+            showSuccess('download.' + (ext || 'mp4'));
+        }, 2000);
+        return;
+    }
+
+    // ─── Desktop (HTTPS): use streaming blob download with progress ───
     downloadController = new AbortController();
     const cancelBtn = document.querySelector('.cancel-btn');
     cancelBtn.onclick = () => {
@@ -218,7 +538,6 @@ async function startDownload(formatId, type, ext = '', hasAudio = false) {
         });
 
         if (!response.ok) {
-            // Try to parse error as JSON
             const contentType = response.headers.get('content-type');
             if (contentType && contentType.includes('application/json')) {
                 const errorData = await response.json();
@@ -263,26 +582,20 @@ async function startDownload(formatId, type, ext = '', hasAudio = false) {
                 const percent = Math.min(100, Math.round((receivedBytes / knownSize) * 100));
                 updateProgressUI(percent, knownSize, receivedBytes);
             } else {
-                // Indeterminate progress
                 progressPercent.textContent = `${formatBytes(receivedBytes)}`;
                 progressBar.style.width = '50%';
                 downloadStatus.textContent = `Downloading... ${formatBytes(receivedBytes)}`;
             }
         }
 
-        // Download complete - assemble blob and trigger save
         downloadStatus.textContent = 'Saving file...';
         progressPercent.textContent = '100%';
         progressBar.style.width = '100%';
         updateProgressCircle(100);
 
-        // Create blob from chunks
         const blob = new Blob(chunks, { type: 'application/octet-stream' });
-        
-        // Trigger download
         triggerDownload(blob, filename);
 
-        // Show success
         setTimeout(() => {
             downloadModal.classList.add('hidden');
             showSuccess(filename);
@@ -290,7 +603,7 @@ async function startDownload(formatId, type, ext = '', hasAudio = false) {
 
     } catch (err) {
         if (err.name === 'AbortError') {
-            return; // User cancelled
+            return;
         }
         downloadStatus.textContent = `Error: ${err.message}`;
         downloadStatus.style.color = '#ff4757';

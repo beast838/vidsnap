@@ -19,7 +19,7 @@
     <!-- Navigation -->
     <nav class="navbar">
         <div class="nav-container">
-            <a href="#" class="nav-logo" onclick="resetApp()">
+            <a href="index.html" class="nav-logo">
                 <div class="nav-logo-icon">
                     <i class="fas fa-download"></i>
                 </div>
@@ -31,11 +31,12 @@
                 <span></span>
             </div>
             <ul class="nav-links" id="navLinks">
-                <li><a href="#" class="nav-link active" onclick="scrollToSection('home')"><i class="fas fa-home"></i> Home</a></li>
-                <li><a href="#about" class="nav-link" onclick="scrollToSection('about')"><i class="fas fa-info-circle"></i> About</a></li>
-                <li><a href="#faq" class="nav-link" onclick="scrollToSection('faq')"><i class="fas fa-question-circle"></i> FAQ</a></li>
-                <li><a href="#legal" class="nav-link" onclick="scrollToSection('legal')"><i class="fas fa-shield-alt"></i> Legal Policy</a></li>
-                <li><a href="#contact" class="nav-link" onclick="scrollToSection('contact')"><i class="fas fa-envelope"></i> Contact</a></li>
+                <li><a href="index.html" class="nav-link active"><i class="fas fa-home"></i> Home</a></li>
+                <li><a href="about.html" class="nav-link"><i class="fas fa-info-circle"></i> About</a></li>
+                <li><a href="terms.html" class="nav-link"><i class="fas fa-file-contract"></i> Terms</a></li>
+                <li><a href="privacy.html" class="nav-link"><i class="fas fa-lock"></i> Privacy</a></li>
+                <li><a href="copyright.html" class="nav-link"><i class="fas fa-copyright"></i> Copyright</a></li>
+                <li><a href="contact.html" class="nav-link"><i class="fas fa-envelope"></i> Contact</a></li>
             </ul>
         </div>
     </nav>
@@ -55,9 +56,20 @@
         <!-- URL Input Section -->
         <section class="input-section">
             <div class="input-wrapper">
+                <!-- Download Mode Toggle -->
+                <div class="download-mode-selector">
+                    <button class="mode-btn active" data-mode="video" onclick="switchDownloadMode('video')">
+                        <i class="fas fa-video"></i>
+                        <span>Video</span>
+                    </button>
+                    <button class="mode-btn" data-mode="post" onclick="switchDownloadMode('post')">
+                        <i class="fas fa-images"></i>
+                        <span>Post</span>
+                    </button>
+                </div>
                 <div class="input-group">
                     <i class="fas fa-link input-icon"></i>
-                    <input type="url" id="videoUrl" placeholder="Paste your video URL here..." autofocus>
+                    <input type="url" id="videoUrl" placeholder="Paste your video or post URL here..." autofocus>
                     <button id="fetchBtn" class="fetch-btn">
                         <span class="btn-text">Fetch</span>
                         <i class="fas fa-arrow-right"></i>
@@ -96,7 +108,6 @@
 
         <!-- Video Info & Formats -->
         <section id="results" class="results hidden">
-            <!-- Video Info Card -->
             <div class="video-info-card animate-slide-up">
                 <div class="video-thumbnail">
                     <img id="thumbnail" src="" alt="Video thumbnail">
@@ -116,11 +127,18 @@
                             <i class="fas fa-eye"></i>
                             <span id="views">0</span> views
                         </span>
+                        <span class="likes" id="likesContainer" style="display: none;">
+                            <i class="fas fa-heart"></i>
+                            <span id="likesValue">0</span>
+                        </span>
+                        <span class="comments" id="commentsContainer" style="display: none;">
+                            <i class="fas fa-comment"></i>
+                            <span id="commentsValue">0</span>
+                        </span>
                     </div>
                 </div>
             </div>
 
-            <!-- Format Selection -->
             <div class="formats-section animate-slide-up">
                 <div class="format-tabs">
                     <button class="tab active" data-type="best" onclick="switchTab('best')">
@@ -133,41 +151,75 @@
                         <i class="fas fa-music"></i> Audio Only
                     </button>
                 </div>
-
                 <div id="formatList" class="format-list">
                     <!-- Formats will be populated here -->
                 </div>
             </div>
         </section>
 
-        <!-- About Section -->
-        <section id="about" class="section-card about-section">
+        <!-- Features Section -->
+        <section id="features" class="section-card features-section">
             <div class="section-header">
-                <i class="fas fa-info-circle section-icon"></i>
-                <h2>About VidSnap</h2>
+                <i class="fas fa-star section-icon"></i>
+                <h2>Why VidSnap?</h2>
             </div>
-            <div class="about-content">
-                <p>VidSnap is a powerful, free video downloading service that supports over 100 platforms including YouTube, Facebook, Twitter/X, Instagram, TikTok, and many more. Our service allows you to download videos in various formats and qualities with just a few clicks.</p>
-                <div class="features-grid">
-                    <div class="feature-item">
-                        <i class="fas fa-bolt"></i>
-                        <h4>Lightning Fast</h4>
-                        <p>Download videos at incredible speeds with our optimized servers.</p>
+            <div class="features-grid">
+                <div class="feature-item">
+                    <i class="fas fa-bolt"></i>
+                    <h4>Lightning Fast</h4>
+                    <p>Download videos at incredible speeds with our optimized servers.</p>
+                </div>
+                <div class="feature-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <h4>Safe & Secure</h4>
+                    <p>Your privacy matters. We don't store any of your data or downloaded files.</p>
+                </div>
+                <div class="feature-item">
+                    <i class="fas fa-infinity"></i>
+                    <h4>Unlimited</h4>
+                    <p>No limits, no sign-ups, no hidden fees. Download as much as you want.</p>
+                </div>
+                <div class="feature-item">
+                    <i class="fas fa-globe"></i>
+                    <h4>100+ Platforms</h4>
+                    <p>Support for the most popular video sharing platforms worldwide.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Download Instructions Section -->
+        <section id="instructions" class="section-card instructions-section">
+            <div class="section-header">
+                <i class="fas fa-list-ol section-icon"></i>
+                <h2>How to Download</h2>
+            </div>
+            <div class="instructions-steps">
+                <div class="instruction-step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h4>Copy the Video URL</h4>
+                        <p>Copy the link of the video you want to download from any supported platform.</p>
                     </div>
-                    <div class="feature-item">
-                        <i class="fas fa-shield-alt"></i>
-                        <h4>Safe & Secure</h4>
-                        <p>Your privacy matters. We don't store any of your data or downloaded files.</p>
+                </div>
+                <div class="instruction-step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h4>Paste in the Box Above</h4>
+                        <p>Paste the copied URL into the input field at the top of this page.</p>
                     </div>
-                    <div class="feature-item">
-                        <i class="fas fa-infinity"></i>
-                        <h4>Unlimited</h4>
-                        <p>No limits, no sign-ups, no hidden fees. Download as much as you want.</p>
+                </div>
+                <div class="instruction-step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h4>Click Fetch</h4>
+                        <p>Press the Fetch button and wait a moment while we process your video.</p>
                     </div>
-                    <div class="feature-item">
-                        <i class="fas fa-globe"></i>
-                        <h4>100+ Platforms</h4>
-                        <p>Support for the most popular video sharing platforms worldwide.</p>
+                </div>
+                <div class="instruction-step">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h4>Choose Format & Download</h4>
+                        <p>Select your preferred quality and format, then click Download to save the file.</p>
                     </div>
                 </div>
             </div>
@@ -213,7 +265,7 @@
                         <i class="fas fa-chevron-down"></i>
                     </button>
                     <div class="faq-answer">
-                        <p>No. VidSnap does not store any user data, download history, or personal information. We do not log IP addresses or track your activity. Your privacy is our priority.</p>
+                        <p>We do not permanently store downloaded media files on our servers. Temporary files created during processing are automatically removed after completion. We may collect limited technical information such as IP addresses, browser type, device information, error logs, and analytics data to improve service reliability and security. We do not sell personal information to third parties.</p>
                     </div>
                 </div>
                 <div class="faq-item">
@@ -233,36 +285,6 @@
                     <div class="faq-answer">
                         <p>VidSnap is designed with simplicity and speed in mind. Unlike many other downloaders, we don't require registration, have no download limits, provide the highest quality options, and prioritize user privacy. Our service works directly in your browser with no software installation needed.</p>
                     </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Legal Policy Section -->
-        <section id="legal" class="section-card legal-section">
-            <div class="section-header">
-                <i class="fas fa-shield-alt section-icon"></i>
-                <h2>Legal Policy</h2>
-            </div>
-            <div class="legal-content">
-                <div class="legal-notice">
-                    <i class="fas fa-check-circle"></i>
-                    <p><strong>This service is fully compliant with applicable laws.</strong> VidSnap operates within legal boundaries and provides a legitimate service for downloading publicly accessible video content.</p>
-                </div>
-                <div class="legal-block">
-                    <h3><i class="fas fa-file-contract"></i> Terms of Service</h3>
-                    <p>VidSnap provides a video downloading service for publicly available content. By using our service, you agree to use downloaded content responsibly and in accordance with applicable copyright laws. VidSnap does not host, store, or distribute copyrighted content. We merely provide a tool to access publicly available data.</p>
-                </div>
-                <div class="legal-block">
-                    <h3><i class="fas fa-database"></i> Data Processing</h3>
-                    <p>VidSnap does not store any user data, downloaded files, or personal information. All processing is done in real-time and no logs are maintained. We do not track, monitor, or record user activity. Your privacy is fully protected.</p>
-                </div>
-                <div class="legal-block">
-                    <h3><i class="fas fa-gavel"></i> DMCA Compliance</h3>
-                    <p>VidSnap is a service that facilitates access to publicly available content. We operate under the principle that users have the right to download publicly accessible content for personal use. As VidSnap does not host, store, cache, or transmit any copyrighted content on its servers, traditional DMCA takedown procedures do not apply to our service. We are a tool, not a content host. If you have concerns about specific content, please contact the platform where the content is hosted directly. This service is protected under applicable safe harbor provisions and legal precedent regarding tools that facilitate access to publicly available information.</p>
-                </div>
-                <div class="legal-badge">
-                    <i class="fas fa-balance-scale"></i>
-                    <span>Protected by applicable laws • No content stored • Privacy guaranteed</span>
                 </div>
             </div>
         </section>
@@ -315,35 +337,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- Contact Section -->
-        <section id="contact" class="section-card contact-section">
-            <div class="section-header">
-                <i class="fas fa-envelope section-icon"></i>
-                <h2>Contact Us</h2>
-            </div>
-            <div class="contact-content">
-                <p>Have questions, suggestions, or need support? We'd love to hear from you.</p>
-                <div class="contact-info">
-                    <div class="contact-item">
-                        <i class="fas fa-envelope"></i>
-                        <a href="mailto:support@vidsnap.com">support@vidsnap.com</a>
-                    </div>
-                    <div class="contact-item">
-                        <i class="fas fa-clock"></i>
-                        <span>Response time: Usually within 24 hours</span>
-                    </div>
-                </div>
-                <form class="contact-form" onsubmit="handleContactForm(event)">
-                    <input type="text" placeholder="Your Name" required>
-                    <input type="email" placeholder="Your Email" required>
-                    <textarea rows="4" placeholder="Your Message" required></textarea>
-                    <button type="submit" class="contact-submit">
-                        <i class="fas fa-paper-plane"></i> Send Message
-                    </button>
-                </form>
-            </div>
-        </section>
     </div>
 
     <!-- Footer -->
@@ -359,17 +352,15 @@
             <div class="footer-links">
                 <div class="footer-col">
                     <h4>Quick Links</h4>
-                    <a href="#" onclick="scrollToSection('home')">Home</a>
-                    <a href="#about" onclick="scrollToSection('about')">About</a>
-                    <a href="#faq" onclick="scrollToSection('faq')">FAQ</a>
-                    <a href="#contact" onclick="scrollToSection('contact')">Contact</a>
+                    <a href="index.html">Home</a>
+                    <a href="about.html">About</a>
+                    <a href="contact.html">Contact</a>
                 </div>
                 <div class="footer-col">
-                    <h4>Legal</h4>
-                    <a href="#legal" onclick="scrollToSection('legal')">Legal Policy</a>
-                    <a href="#legal" onclick="scrollToSection('legal')">DMCA Notice</a>
-                    <a href="#legal" onclick="scrollToSection('legal')">Terms of Service</a>
-                    <a href="#legal" onclick="scrollToSection('legal')">Privacy Policy</a>
+                    <h4>Policies</h4>
+                    <a href="terms.html">Terms of Service</a>
+                    <a href="privacy.html">Privacy Policy</a>
+                    <a href="copyright.html">Copyright / DMCA</a>
                 </div>
                 <div class="footer-col">
                     <h4>Platforms</h4>
@@ -393,14 +384,6 @@
             </linearGradient>
         </defs>
     </svg>
-    <!-- 
-      API Base URL for production deployment.
-      For local development, leave as empty string (uses relative paths).
-      For Netlify deployment, override this via Netlify Dashboard → Site Settings → 
-      Build & Deploy → Post Processing → Snippet Injection (add snippet before </body>):
-      <script>window.API_BASE_URL = 'https://vidsnap-backend.onrender.com';</script>
-      Or use Netlify's Environment Variable API_BASE_URL with a build plugin.
-    -->
     <script>window.API_BASE_URL = '';</script>
     <script src="script.js"></script>
 </body>
